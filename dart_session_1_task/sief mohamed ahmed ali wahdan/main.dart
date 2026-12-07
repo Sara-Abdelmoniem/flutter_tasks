@@ -1,120 +1,146 @@
-import 'dart:io';
- enum SessionLevel {
-  beginner,
-  intermediate,
-  advanced,
- }
-  abstract class StudyItem {
-   final String title;
-   final SessionLevel level;
-
-   StudyItem(this.title, this.level);
-
-   int estimatedMinutes();
-  }
-mixin descriable{
-  String summaryLine();
- }
-class ConceptTopic extends StudyItem with descriable {
- final int exercisesCount;
- int _completedExercises = 0;
-
- int get completedExercises =>_completedExercises;
- set completedExercises (int value){
-  if ( value<0){
-   stdout.write('u cant enter a negative exercise number');
-   return;
-  }
-  if(value>exercisesCount){
-   stdout.write('u cant exceed exercise count ');
-   return;
-  }
-  _completedExercises = value ;
- }
- ConceptTopic copyWith({
-  String? title,
-  SessionLevel? level,
-  int? exercisesCount,
-  int? completedExercises,
- }) {
-  return ConceptTopic(
-   title ?? this.title,
-   level ?? this.level,
-   exercisesCount ?? this.exercisesCount,
-   completedExercises ?? _completedExercises,
-  );
- }
-
- ConceptTopic(super.title,
-     super.level,
-     this.exercisesCount,
- [int completedExercises = 0,
- ]) {
- this.completedExercises = completedExercises;
- }
-
-
- @override
- int estimatedMinutes() => exercisesCount * 10;
-
- @override
- String summaryLine() =>
-     '[ConceptTopic] (${level
-         .name}) $title | $_completedExercises/$exercisesCount exercises | ${estimatedMinutes()} min';
-}
-class Minilab extends StudyItem with descriable{
-  final int stepsCount ;
-  Minilab(super.title, super.level, this.stepsCount);
-
-  @override
-  int estimatedMinutes() => (stepsCount * 5) + 10;
-
-  @override
-  String summaryLine() =>
-      '[MiniLab] (${level.name}) $title | $stepsCount steps | ${estimatedMinutes()} min';
-}
-int totalTimeBy(List<StudyItem> items, bool Function(StudyItem) predicate) {
- return items
-     .where(predicate)
-     .fold(0, (sum, item) => sum + item.estimatedMinutes());
-}
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 void main() {
- var topic1 = ConceptTopic('Variables, Null Safety & Loops', SessionLevel.beginner, 3, 2);
- var topic2 = ConceptTopic('Functions, OOP & Mixins', SessionLevel.intermediate, 4, 1);
- var lab1 = Minilab('Collections & Polymorphism Practice', SessionLevel.advanced, 4);
+  runApp(const MyApp());
+}
 
- var updatedTopic1 = topic1.copyWith(level: SessionLevel.intermediate);
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
- List<StudyItem> studyItems = [updatedTopic1, topic2, lab1];
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Water Tracker',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        useMaterial3: true,
+      ),
+      home: const WaterTrackerPage(),
+    );
+  }
+}
 
- stdout.write('Enter a new beginner topic title (or press Enter to skip): ');
- String? input = stdin.readLineSync();
- if (input != null && input.trim().isNotEmpty) {
-  studyItems.add(ConceptTopic(input.trim(), SessionLevel.beginner, 2));
- }
+class WaterTrackerPage extends StatefulWidget {
+  const WaterTrackerPage({super.key});
 
- stdout.write('Filter items with estimated minutes >= ');
- int minMinutes = int.tryParse(stdin.readLineSync() ?? '') ?? 0;
+  @override
+  State<WaterTrackerPage> createState() => _WaterTrackerPageState();
+}
 
- print('\n--- All Study Items ---');
- for (var item in studyItems) {
-  print((item as descriable).summaryLine());
- }
+class _WaterTrackerPageState extends State<WaterTrackerPage> {
+  static const int _goal = 8;
+  int _counter = 0;
 
- int totalMinutes = totalTimeBy(studyItems, (item) => item.estimatedMinutes() >= minMinutes);
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
 
- Set<SessionLevel> uniqueLevels = {};
- Map<SessionLevel, int> levelCounts = {};
+  void _addCup() {
+    if (_counter >= _goal) {
+      _showMessage('Already hit $_goal cups today.');
+      return;
+    }
 
- for (var item in studyItems) {
-  uniqueLevels.add(item.level);
-  levelCounts[item.level] = (levelCounts[item.level] ?? 0) + 1;
- }
+    setState(() {
+      _counter++;
+    });
 
- print('\n--- Study Statistics ---');
- print('Total minutes for items >= $minMinutes min: $totalMinutes');
- print('Unique levels: ${uniqueLevels.map((l) => l.name).toList()}');
- print('Counts by level:');
- print(levelCounts);
+    if (_counter == _goal) {
+      _showMessage('Nice—8 cups done for today.');
+    }
+  }
+
+  void _removeCup() {
+    if (_counter == 0) return;
+
+    setState(() {
+      _counter--;
+    });
+  }
+
+  void _resetCups() {
+    if (_counter == 0) return;
+
+    setState(() {
+      _counter = 0;
+    });
+    _showMessage('Counter reset to 0.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Water Tracker'),
+        actions: [
+          IconButton(
+            onPressed: _resetCups,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Reset',
+          ),
+        ],
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.local_drink,
+              size: 112,
+              color: Colors.blue,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              '$_counter / $_goal Cups',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _counter == _goal
+                  ? 'Daily target complete'
+                  : '${_goal - _counter} left to go',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey.shade600,
+                  ),
+            ),
+            const SizedBox(height: 36),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                OutlinedButton(
+                  onPressed: _counter > 0 ? _removeCup : null,
+                  style: OutlinedButton.styleFrom(
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(18),
+                  ),
+                  child: const Icon(Icons.remove, size: 28),
+                ),
+                const SizedBox(width: 28),
+                FilledButton(
+                  onPressed: _addCup,
+                  style: FilledButton.styleFrom(
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(18),
+                  ),
+                  child: const Icon(Icons.add, size: 28),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
