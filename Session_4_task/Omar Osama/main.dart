@@ -57,17 +57,21 @@ int counter=0 ;
           children: [
           FloatingActionButton(
           onPressed: () {
-    setState(() {
+if (counter < 8) {
+  setState(() {
     counter++;
-    });
+  });
+}
     },
       child: Icon(Icons.add),
     ),
     FloatingActionButton(
     onPressed: () {
-    setState(() {
-    counter--;
-    });
+      if (counter > 0) {
+        setState(() {
+          counter--;
+        });
+      }
     },
     child: Icon(Icons.remove),
     ),
