@@ -1,0 +1,179 @@
+import 'dart:io';
+
+enum SessionLevel {
+beginner,
+intermediate,
+advanced,
+}
+
+abstract class StudyItem {
+final String title;
+final SessionLevel level;
+
+StudyItem({
+required this.title,
+required this.level,
+});
+
+int estimatedMinutes();
+}
+
+mixin Describable {
+String summaryLine();
+}
+class ConceptTopic extends StudyItem with Describable {
+final int exercisesCount;
+
+int _completedExercises = 0;
+
+ConceptTopic({
+required String title,
+required SessionLevel level,
+required this.exercisesCount,
+int completedExercises = 0,
+}) : super(title: title, level: level) {
+this.completedExercises = completedExercises;
+}
+int get completedExercises => _completedExercises;
+
+set completedExercises(int value) {
+if (value < 0) {
+print('Invalid number of completed exercises');
+} else if (value > exercisesCount) {
+print('Completed exercises cannot exceed total exercises');
+} else {
+_completedExercises = value;
+}
+}
+@override
+int estimatedMinutes() {
+return exercisesCount * 10;
+}
+
+@override
+String summaryLine() {
+return '[Topic | ${level.name}] $title - '
+'$completedExercises/$exercisesCount done '
+'(${estimatedMinutes()} min)';
+}
+ConceptTopic copyWith({
+String? title,
+SessionLevel? level,
+int? exercisesCount,
+int? completedExercises,
+}) {
+return ConceptTopic(
+title: title ?? this.title,
+level: level ?? this.level,
+exercisesCount: exercisesCount ?? this.exercisesCount,
+completedExercises:
+completedExercises ?? this.completedExercises,
+);
+}
+}
+class MiniLab extends StudyItem with Describable {
+final int stepsCount;
+
+MiniLab({
+required String title,
+required SessionLevel level,
+required this.stepsCount,
+}) : super(title: title, level: level);
+
+@override
+int estimatedMinutes() {
+return (stepsCount * 5) + 10;
+}
+
+@override
+String summaryLine() {
+return '[Lab | ${level.name}] $title - '
+'$stepsCount steps (${estimatedMinutes()} min)';
+}
+}
+int totalTimeBy(
+List<StudyItem> items,
+bool Function(StudyItem) predicate) {
+
+return items
+    .where(predicate)
+    .fold(0, (total, item) => total + item.estimatedMinutes());
+}
+
+void main() {
+ConceptTopic firstTopic = ConceptTopic(
+title: 'Variables, Null Safety & Loops',
+level: SessionLevel.beginner,
+exercisesCount: 3,
+completedExercises: 2,
+);
+ConceptTopic updatedFirstTopic = firstTopic.copyWith(
+level: SessionLevel.intermediate,
+);
+ConceptTopic secondTopic = ConceptTopic(
+title: 'Functions, OOP & Mixins',
+level: SessionLevel.intermediate,
+exercisesCount: 4,
+completedExercises: 1,
+);
+MiniLab miniLab = MiniLab(
+title: 'Collections & Polymorphism Practice',
+level: SessionLevel.advanced,
+stepsCount: 4,
+);
+List<StudyItem> studyItems = [
+updatedFirstTopic,
+secondTopic,
+miniLab,
+];
+print('Enter a new beginner topic title (or press Enter to skip):');
+String? newTitle = stdin.readLineSync();
+
+if (newTitle != null && newTitle.trim().isNotEmpty) {
+ConceptTopic newTopic = ConceptTopic(
+title: newTitle,
+level: SessionLevel.beginner,
+exercisesCount: 2,
+);
+
+studyItems.add(newTopic);
+}
+print('\nFilter items with estimated minutes >=');
+
+String? input = stdin.readLineSync();
+
+int minMinutes = int.tryParse(input ?? '') ?? 0;
+
+print('\n--- All Study Items ---\n');
+
+for (StudyItem item in studyItems) {
+  if (item is Describable) {
+    print((item as Describable).summaryLine());
+    print('');
+  }
+}
+int totalMinutes = totalTimeBy(
+studyItems,
+(item) => item.estimatedMinutes() >= minMinutes,
+);
+Set<SessionLevel> uniqueLevels = {};
+
+for (StudyItem item in studyItems) {
+uniqueLevels.add(item.level);
+}
+
+Map<SessionLevel, int> levelCounts = {};
+
+for (StudyItem item in studyItems) {
+levelCounts[item.level] = (levelCounts[item.level] ?? 0) + 1;
+}
+
+print('--- Study Statistics ---\n');
+
+print('Total minutes for items >= $minMinutes min: $totalMinutes');
+
+print('\nUnique levels: ${uniqueLevels.map((e) => e.name).toList()}');
+
+print('\nCounts by level:');
+print(levelCounts);
+}
