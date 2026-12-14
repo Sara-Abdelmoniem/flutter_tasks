@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+
+void main()
+{
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget
+{
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context)
+  {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: ProfileScreen(),
+    );
+  }
+}
+
+class ProfileScreen extends StatelessWidget
+{
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context)
+  {
+    final size = MediaQuery.of(context).size;
+    final headerHeight = size.height / 4;
+
+    return Scaffold(
+      body: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              Container(
+                height: headerHeight,
+                width: double.infinity,
+                color: Colors.blue,
+              ),
+              Positioned(
+                bottom: -50,
+                child: CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.white,
+                  child: ClipOval(
+                    child: Image.network(
+                      'https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Flutter_logo.svg/480px-Flutter_logo.svg.png',
+                      width: 96,
+                      height: 96,
+                      fit: BoxFit.contain,
+                      loadingBuilder: (context, child, progress)
+                      {
+                        if (progress == null)
+                        {
+                          return child;
+                        }
+
+                        return const CircularProgressIndicator();
+                      },
+                      errorBuilder: (context, error, stackTrace)
+                      {
+                        return const Text('Failed to load');
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 50),
+          const Text(
+            'Fares Ahmed',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+}
